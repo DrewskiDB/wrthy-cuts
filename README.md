@@ -14,7 +14,7 @@ backend. Hosted on GitHub Pages with a custom domain.
 |------|--------------|
 | `index.html` — Home | Brand story, address (Google Maps link), tap-to-call phone, hours, Instagram |
 | `barbers.html` — Barbers | Card for each barber; each "Book Now" goes to that barber's own booking page (Booksy) |
-| `book.html` — Book | Owner's booking calendar via an embedded Square Appointments widget, with a fallback link if it fails to load |
+| `book.html` — Book | **The owner's personal booking page**, not a shop-wide one: his Square Appointments calendar (embedded, with a fallback link if it fails to load), his Instagram (@wrthy), and his own working hours. Other barbers book through Booksy instead. |
 
 The "Book Now" buttons in the header send visitors to the Barbers page so they
 can pick who they want first.
@@ -25,7 +25,7 @@ can pick who they want first.
 wrthy-cuts/
 ├── index.html         # Home
 ├── barbers.html       # Barber picker → Booksy / book.html
-├── book.html          # Square Appointments embed
+├── book.html          # Owner's own booking page (Square embed + his hours)
 ├── css/style.css      # All styling + design tokens
 ├── js/main.js         # Header scroll state, scroll reveals, footer year
 ├── assets/img/        # Logo, About photo, barber photos, og-image.jpg (link previews)
@@ -51,8 +51,11 @@ python3 -m http.server 8000
 
 ## Updating content
 
-- **Hours** appear in the footer of every page and in the hours table on
-  `book.html` — change all of them together.
+- **Hours** come in two separate sets — update each on its own:
+  - **Shop hours** ("Shop Hours" in the footer of every page). Change all
+    three footers together.
+  - **Owner's hours** ("My Hours" table on `book.html`). These are the
+    owner's personal schedule and can differ from the shop hours on purpose.
 - **Barbers:** add or remove a card in `barbers.html`. Each card links to that
   barber's Booksy page.
 - **Services and prices** live in Square (owner) and Booksy (other barbers), not

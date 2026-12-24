@@ -421,6 +421,7 @@ button:focus-visible,
   color: var(--accent);
   margin-bottom: 1rem;
 }
+.footer-col .footer-col__sub { margin-top: 1.5rem; } /* second heading in a column (e.g. Phone under Connect) */
 
 /* Hours dl reset (book.html) ------------------------------------------------ */
 .hours-list {
