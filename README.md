@@ -28,7 +28,7 @@ wrthy-cuts/
 ├── book.html          # Square Appointments embed
 ├── css/style.css      # All styling + design tokens
 ├── js/main.js         # Header scroll state, scroll reveals, footer year
-├── assets/img/        # Photos (hero, barbers, gallery)
+├── assets/img/        # Logo, About photo, barber photos, og-image.jpg (link previews)
 └── CNAME              # Custom domain for GitHub Pages
 ```
 
