@@ -319,6 +319,21 @@ once it's copied:
 
 - Claude works one numbered step at a time.
 - **Before every commit, Claude asks "Are we ready to commit?"** and waits for a yes.
+- **Commit messages use the format `type: short description`**: lowercase
+  type, imperative mood ("add", not "added"), no period. For step commits, the
+  step number goes in parentheses at the end.
+
+  | Type | Use for | Example |
+  |---|---|---|
+  | `feat` | a new feature customers or Adrian can see | `feat: add open now badge (Step 22)` |
+  | `fix` | a bug fix | `fix: correct saturday closing time` |
+  | `docs` | docs only | `docs: add lighthouse baseline (Step 1)` |
+  | `test` | tests or test baselines | `test: add old-site screenshot baseline (Step 2)` |
+  | `refactor` | code change with no behavior change | `refactor: move hours logic into lib/hours` |
+  | `style` | CSS/visual tweaks, formatting | `style: lighten footer gray for contrast` |
+  | `perf` | speed improvements | `perf: serve barber photos with next/image` |
+  | `ci` | GitHub Actions, Lighthouse CI, Netlify config | `ci: run playwright on pull requests` |
+  | `chore` | tooling, dependencies, setup | `chore: scaffold next.js app (Step 6)` |
 - After each step, Claude reports in this format:
 
 ```markdown
