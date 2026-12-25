@@ -313,7 +313,9 @@ once it's copied:
 
 | Date | Change on master | Copied to rebuild? |
 |---|---|---|
-| | | |
+| 2026-12-25 | Home About photo alt text → `Interior of barbershop` (content.md C1) | ☐ (Step 12) |
+| 2026-12-25 | Book page: both @wrthy links → @wrthycutsbarberlounge, because Adrian's account is deactivated (C2) | ☐ (Steps 9, 14) |
+| 2026-12-25 | Book page "Find ME" card: added Adrian's phone, (507) 384-9359 → `tel:+15073849359`, aria-label `Call Adrian at 507-384-9359` | ☐ (Steps 9, 14) |
 
 ### 6.5 Working agreement
 
@@ -761,7 +763,7 @@ delivered reliably, so plan for its cost and review time.
 |---|---|---|---|
 | Q1 | Bio, specialties and Instagram handle for each barber | **Plan:** at Step 24, a research agent gathers what's public from each barber's Booksy page (and Instagram, if reachable) and drafts bios. Each barber approves their own bio before it goes live. | Step 24 |
 | Q2 | Adrian's services: names, prices, durations | **Answered (2026-12-24)**, see below. Still needed: whether "enhancements (optional)" is a paid add-on. | Step 25 |
-| Q3 | Who has access to the Google Business Profile? | Open | Step 53 |
+| Q3 | Who has access to the Google Business Profile? | **Profile confirmed (2026-12-25):** name `WRTHY CUTS BARBER LOUNGE`, category "Barber shop", **city Blaine, MN** (12058 Central Ave NE, Blaine, MN 55434), 4.8★ from 139 Google reviews. Still open: who can log in and manage it. | Step 53 |
 | Q4 | Does Adrian pay for Square Appointments? | **Probably yes**, confirm with Adrian. If so, Step 52 saves him that cost. | Step 52 |
 | Q5 | Booking rules: how soon before an appointment people can book, how far ahead, buffer between cuts, cancellation policy | **Partly answered:** the no-show policy is known (see below). Still open: lead time, how far ahead, buffer, cancellation window. **⏰ Claude reminds Drew to ask Adrian at the start of Phase 4.** | Step 41 |
 | Q6 | Is Adrian's old Booksy profile still publicly visible? | **No.** Step 54 happens only if Adrian reactivates Booksy. | Step 54 |
