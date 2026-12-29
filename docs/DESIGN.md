@@ -85,7 +85,9 @@ grow into, and that Adrian can update himself.
 | **axe** | Scans a page for accessibility problems. Runs inside the Playwright tests. |
 | **Lighthouse** | Chrome's audit tool. Gives Performance, Accessibility, Best Practices and SEO scores from 0 to 100. |
 | **CI** | GitHub Actions: runs every check automatically on each pull request. |
-| **Netlify** | Hosting. Deploys each branch to its own address. |
+| **Cloudflare Workers** | Hosting. Runs the site on Cloudflare's network; static files are served free, and server code runs per request. Deploys from GitHub on every push. |
+| **OpenNext** | The adapter (`@opennextjs/cloudflare`) that lets a Next.js app run on Cloudflare Workers. |
+| **Cloudflare Access** | A login wall Cloudflare puts in front of a site. Used to lock staging and previews so only Drew and Adrian can open them. |
 | **Supabase** | A hosted Postgres database with login built in (Phase 3 onward). |
 | **PostHog** | Product analytics: clicks, funnels, devices. |
 | **CRUD** | Create, Read, Update, Delete: what the admin dashboard does. |
@@ -99,7 +101,7 @@ grow into, and that Adrian can update himself.
 | # | Decision | Why |
 |---|---|---|
 | D1 | **Next.js (App Router) + TypeScript** | Pages are pre-built as static HTML, so SEO and link previews stay strong. Server code is built in for the admin and booking phases. In-demand skills. |
-| D2 | **Host on Netlify (free plan)** | Vercel's free plan is non-commercial only. Netlify's free plan allows commercial sites, runs Next.js, and gives branch and pull-request deploys. *Check the current plan terms when signing up.* |
+| D2 | **Host on Cloudflare Workers** (free now; Workers Paid, $5/month, from Phase 3) | The domain's DNS is already on Cloudflare. No branding is added to the site. Static files are free and unlimited. Next.js runs through OpenNext. Staging and previews can be locked with Cloudflare Access (free up to 50 users). Free plan: 10 ms of CPU per request and 100k requests a day. That's fine for the mostly static Phases 1–2, but likely too tight once admin and booking run server code, so we move to Workers Paid (30 s CPU) at Step 29. Paying also removes any doubt about commercial use, since Cloudflare's docs don't address it for the free plan. **History:** Netlify was chosen first, but its free plan injects a "Powered by Netlify" badge that can't be hidden (found in Step 5, 2026-12-28). Vercel's free plan forbids commercial use, and Vercel Pro is $20/month. *Limits verified against Cloudflare's docs on 2026-12-28.* |
 | D3 | **Keep the current CSS and look (black and gold)** | Customers should see no change in Phase 1. Port `style.css` as-is rather than switching to Tailwind; restyling is not the goal. |
 | D4 | **One typed data file now, a database later** | `src/data/shop.ts`, shaped like the future database tables, so the Phase 3 switch only changes *where* pages get their data. |
 | D5 | **Validate data with Zod** | One schema checks the data file now, the admin forms in Phase 3, and booking input in Phase 4. |
@@ -111,7 +113,7 @@ grow into, and that Adrian can update himself.
 | D11 | **Prices only for Adrian; Booksy links for everyone else** | Each barber sets their own prices in Booksy. Copying them would go stale. Adrian will keep his own up to date in the dashboard. |
 | D12 | **Booking system for Adrian only, scheduling only** | Other barbers stay on Booksy. No payments: Adrian is paid in person. Replaces Square Appointments once proven. |
 | D13 | **Admin dashboard before booking** | Adrian asked to edit the site himself, so that's the more immediate business need. |
-| D14 | **Move hosting before moving code** | Move the *current* static site to Netlify first (Step 5), then merge the Next.js rebuild later. Each risk is handled on its own, and a problem is easy to trace. |
+| D14 | **Move hosting before moving code** | Move the *current* static site to Cloudflare first (Step 5), then merge the Next.js rebuild later. Each risk is handled on its own, and a problem is easy to trace. |
 | D15 | **Adrian's page stays at `/book`** | It's his booking page and his profile in one. `/barbers/wrthy-cuts` redirects there. |
 | D16 | **Old `.html` URLs redirect permanently** | `/index.html`, `/barbers.html` and `/book.html` may be bookmarked, in Google, or in Instagram bios. They must keep working. |
 | D17 | **Ask before every commit** | Claude asks "Are we ready to commit?" and waits for a yes. |
@@ -129,7 +131,9 @@ grow into, and that Adrian can update himself.
 | Validation | Zod | 1 |
 | Tests | Vitest + React Testing Library; Playwright + `@axe-core/playwright`; Lighthouse CI | 1 |
 | CI | GitHub Actions | 1 |
-| Hosting | Netlify | 1 |
+| Hosting | Cloudflare Workers (static assets now; Next.js via `@opennextjs/cloudflare` from Step 6), Workers Builds for GitHub deploys | 1 |
+| Staging/preview protection | Cloudflare Access (free, ≤ 50 users) | 1 |
+| Image optimization | Cloudflare Images via OpenNext (5,000 free transformations/month) | 1 |
 | Analytics | PostHog | 2 |
 | Database, login, file storage | Supabase (Postgres, Auth, Storage) | 3 |
 | Email | Resend (free tier) | 4 |
@@ -231,23 +235,31 @@ they are.
 |---|---|---|---|---|
 | **Production** | `master` | houseofwrthy.com | Supabase **prod** | PostHog, production only |
 | **Staging** | `staging` | staging.houseofwrthy.com | Supabase **test** | off, or tagged as staging |
-| **Preview** | each pull request | Netlify-generated link | Supabase **test** | off |
+| **Preview** | any other branch / PR | Cloudflare preview URL (`<branch>-wrthy-cuts.<subdomain>.workers.dev`) | Supabase **test** | off |
 | **Local** | any | localhost:3000 | Supabase local or test | off |
 
 - **Staging is for trying things on a phone**, including the admin dashboard
   and booking, without affecting the live site or real data. Adrian gets a test
   login so he can try features before launch.
-- **Staging is hidden, not locked.** It's marked `noindex` so Google won't list
-  it, and admin pages require a login. A password on the whole site is a paid
-  Netlify feature, so we don't use one.
+- **Staging and previews are locked with Cloudflare Access.** Opening them
+  asks for an email login, and only Drew's and Adrian's emails are allowed.
+  It's free for up to 50 users. Admin pages also have their own login.
 - **The test database only ever holds fake data**, loaded by a seed script. No
   real customer names or phone numbers go into it.
-- `noindex` is set automatically on every environment except production, using
-  Netlify's `CONTEXT` environment variable.
+- **Only production can be indexed by Google.** Every other environment sends
+  `noindex`. It's decided by hostname (only `www.houseofwrthy.com` is
+  indexable), so a preview build can never accidentally invite Google in.
+- **How it maps onto Cloudflare:** two Workers, each built by Workers Builds from GitHub:
+  - `wrthy-cuts` builds from `master` and serves houseofwrthy.com. Preview
+    builds of other branches get preview URLs.
+  - `wrthy-cuts-staging` builds from `staging` and serves staging.houseofwrthy.com.
+
+  Each Worker has its own variables and secrets, so staging can never use
+  production's database keys.
 
 **Before cutover (Step 19):** production is the current static site, which by
-then runs on Netlify (Step 5). The test site is the `rebuild/nextjs` branch
-deploy at staging.houseofwrthy.com.
+then runs on Cloudflare (Step 5). The test site is the `rebuild/nextjs` branch,
+deployed to staging.houseofwrthy.com (Step 6).
 
 ### 6.2 Branches and the local worktree
 
@@ -262,17 +274,18 @@ feature branch ──PR──► staging ──PR──► master
 
 1. **Build** the change on its own feature branch, e.g. `feature/open-now-badge`.
 2. **Push the branch and open a PR into `staging`.** CI runs every check (§7),
-   and Netlify posts a preview link on the PR.
+   and Cloudflare builds a preview URL for the branch, behind the Access login.
 3. **CI goes green** and the preview looks right → **merge into `staging`**.
    staging.houseofwrthy.com updates within a minute or two.
 4. **Check staging on a real phone.** Send Adrian the link if the change
    affects him.
 5. **Staging is good → open a PR from `staging` into `master`.** CI runs again
    on this PR.
-6. **CI goes green → merge into `master`.** Netlify deploys to
+6. **CI goes green → merge into `master`.** Cloudflare builds and deploys to
    houseofwrthy.com and customers see it.
-7. **If something's wrong in production:** use Netlify's one-click rollback to
-   the previous deploy, then fix it through the same flow.
+7. **If something's wrong in production:** roll back to the previous version
+   (Cloudflare dashboard → the Worker → Deployments → Rollback, or
+   `wrangler rollback`), then fix it through the same flow.
 
 Red CI means no merge, at either step.
 
@@ -299,9 +312,14 @@ Red CI means no merge, at either step.
     and Linux).
   - **Local Supabase (Phase 3):** `supabase start` runs a private local
     database in Docker.
-- **CI is the Linux check.** GitHub Actions and Netlify build on Linux, which
-  catches problems Windows hides, such as file names that differ only in
-  upper or lower case.
+- **CI is the Linux check.** GitHub Actions and Cloudflare Workers Builds run
+  on Linux, which catches problems Windows hides, such as file names that
+  differ only in upper or lower case.
+- **OpenNext on Windows:** its docs say "Windows full support is not
+  guaranteed." Day-to-day `next dev` works on Windows, and real builds happen
+  on Cloudflare's Linux builders. If a local production build
+  (`opennextjs-cloudflare build` or `preview`) misbehaves, run it in the
+  installed WSL Ubuntu instead.
 - **File names are lowercase.** Images are renamed when they move into
   `public/` (e.g. `Adrian-wrthy.JPG` → `adrian-wrthy.jpg`).
 
@@ -334,7 +352,7 @@ once it's copied:
   | `refactor` | code change with no behavior change | `refactor: move hours logic into lib/hours` |
   | `style` | CSS/visual tweaks, formatting | `style: lighten footer gray for contrast` |
   | `perf` | speed improvements | `perf: serve barber photos with next/image` |
-  | `ci` | GitHub Actions, Lighthouse CI, Netlify config | `ci: run playwright on pull requests` |
+  | `ci` | GitHub Actions, Lighthouse CI, Cloudflare/Wrangler config | `ci: run playwright on pull requests` |
   | `chore` | tooling, dependencies, setup | `chore: scaffold next.js app (Step 6)` |
 - After each step, Claude reports in this format:
 
@@ -391,14 +409,14 @@ Deleting it in a later commit doesn't help, because git history keeps it. Defens
 
 **Where real keys live:**
 - your machine: `.env.local`, git-ignored
-- Netlify: environment variables, set separately for production, staging and previews
+- Cloudflare: Worker variables and secrets, set separately on the production and staging Workers
 - GitHub Actions: repository secrets
 
 They never go in code, commit messages, PR descriptions or this doc.
 
 **If a key ever leaks:** **rotate it immediately** (create a new key and revoke
 the old one) in the service's dashboard. Removing it from git doesn't make
-the old key safe again. Then update Netlify and `.env.local` with the new key.
+the old key safe again. Then update the Cloudflare secrets and `.env.local` with the new key.
 
 ---
 
@@ -466,33 +484,51 @@ page at 390px, 768px and 1440px wide. Save the images to `tests/visual/baseline-
 This becomes the source for the data file.
 *Done when:* every link and fact on the current site is in the list.
 
-**Step 4: Accounts (Drew).** Create a Netlify account connected to GitHub and a
-PostHog project. Supabase waits until Phase 3.
-*Done when:* both accounts exist.
+**Step 4: Accounts (Drew).** A Cloudflare account (already exists, since it
+holds the DNS) and a PostHog project. Supabase waits until Phase 3.
+*Done when:* both accounts exist. **Done 2026-12-28.** A Netlify account was
+also created, then dropped when hosting moved to Cloudflare (D2).
 
 ### Phase 1 — Rebuild, same look
 
-**Step 5: Move the current static site to Netlify (no code change).**
-Connect the repo to Netlify with production branch = `master` and deploy the
-static site as it is. Check it on the Netlify address. Then point
-Cloudflare DNS (apex and `www`) at Netlify, confirm HTTPS works, and turn off
-GitHub Pages. Re-run Lighthouse once as a sanity check.
-*Rollback:* point DNS back at GitHub Pages.
-*Done when:* houseofwrthy.com is served by Netlify over HTTPS and looks identical.
+**Step 5: Move the current static site to Cloudflare (no content change).**
+1. Create a Worker named `wrthy-cuts` from the GitHub repo (Workers Builds),
+   with production branch `master`, serving the repo's files as static assets.
+   The only repo change is a small Wrangler config (plus an ignore list so
+   `README.md`, `CNAME` and dotfiles aren't served); no page changes. The exact
+   config is decided at this step, from Cloudflare's current docs.
+2. Check it on its `workers.dev` address: every file byte-identical to the live
+   site, no injected scripts, and screenshots identical.
+3. Attach `houseofwrthy.com` and `www.houseofwrthy.com` as the Worker's custom
+   domains. That replaces the GitHub Pages DNS records, and **the records
+   become proxied (orange cloud)**, which Workers custom domains require. Keep
+   `www` as the main address, with the bare domain redirecting to it, as today.
+4. Confirm HTTPS on both, re-run Lighthouse once as a sanity check, then turn
+   off GitHub Pages.
+
+*Rollback:* remove the custom domains and restore the GitHub Pages records:
+A `185.199.108.153`, `.109`, `.110`, `.111` on the bare domain, and `www`
+CNAME `drewskidb.github.io`, all DNS-only. TTL was 300 s.
+*Do the switch (3) when the shop is closed.*
+*Done when:* houseofwrthy.com is served by Cloudflare over HTTPS and looks identical.
 
 **Step 6: Branch, worktree, Next.js scaffold.** Create the `rebuild/nextjs`
 branch and a worktree at `Documents/wrthy-cuts-next`. Scaffold the app with
 create-next-app (App Router, TypeScript, ESLint, `src/`, no Tailwind). Add
-Prettier. Set up a Netlify branch deploy at staging.houseofwrthy.com
-(Cloudflare CNAME). Update the README with dev instructions.
+Prettier. Add the OpenNext Cloudflare adapter (`@opennextjs/cloudflare`,
+which needs Next.js 15 latest or 16). Create the `wrthy-cuts-staging` Worker
+(Workers Builds, building `rebuild/nextjs` until cutover) on
+staging.houseofwrthy.com, and put **Cloudflare Access** in front of staging
+and preview URLs with Drew's and Adrian's emails allowed. Update the README
+with dev instructions.
 Secrets safety (§6.6):
 - `.gitignore` rules for every `.env` file
 - a committed `.env.example`
 - a gitleaks pre-commit hook
 - GitHub push protection turned on
 
-*Done when:* the empty app runs locally and on staging, and a test commit
-containing a fake key is blocked by the hook.
+*Done when:* the empty app runs locally and on staging, staging asks for the
+Access login, and a test commit containing a fake key is blocked by the hook.
 
 **Step 7: Test tooling.** Set up Vitest, React Testing Library, Playwright and
 axe, with one passing example test for each.
@@ -552,13 +588,15 @@ from the Step 1 baseline.
 *Done when:* it runs on PRs and passes.
 
 **Step 19: Cutover.** Open a PR from `rebuild/nextjs` to `master`, run a final
-check on staging, and merge. Netlify deploys the rebuild to production. Then:
+check on staging, and merge. The `wrthy-cuts` Worker's build switches from
+serving static files to the OpenNext build, and deploys the rebuild to production. Then:
 - smoke-test the live site on a phone
-- create the `staging` branch and point staging.houseofwrthy.com at it
+- create the `staging` branch and switch the `wrthy-cuts-staging` Worker to build from it
 - turn on branch protection
 - remove the GitHub Pages `CNAME` file and old static files
 
-*Rollback:* Netlify's one-click rollback to the previous deploy.
+*Rollback:* roll back the `wrthy-cuts` Worker to its previous version
+(Deployments → Rollback, or `wrangler rollback`).
 *Done when:* the rebuild is live and the old URLs redirect correctly.
 
 **Step 20: Results.** Run Lighthouse on production, compare it with the
@@ -620,7 +658,9 @@ reminder for the 30-day profile review.
 
 ### Phase 3 — Admin dashboard
 
-**Step 29: Supabase setup.** Create two cloud projects, prod and test. Set up
+**Step 29: Supabase setup.** First, upgrade Cloudflare to **Workers Paid
+($5/month)** (D2), because admin and booking pages run server code that can go
+past the free plan's 10 ms CPU limit. Then create two Supabase cloud projects, prod and test. Set up
 **local Supabase in Docker:** with Docker Desktop running, `supabase start`
 runs a private copy of Postgres, Auth and Storage on your machine (§6.3).
 Day-to-day database work and migrations happen locally first, then get applied
@@ -697,7 +737,7 @@ Designed for phones first and accessible. Replaces the Square iframe on staging 
 **Step 44: Emails (Resend).** The customer gets a confirmation email with a
 cancel link (signed token), and Adrian gets a new-booking email.
 
-**Step 45: Reminders.** A daily scheduled Netlify function emails the next
+**Step 45: Reminders.** A daily Cloudflare Cron Trigger emails the next
 day's customers, keeping the current site's promise of a reminder.
 
 **Step 46: Adrian's appointments view.** In `/admin`: today and this week,
@@ -711,7 +751,8 @@ Linked from the booking form.
 
 **Step 48: OpenTelemetry.** Use the Next.js instrumentation hook to trace the
 booking API and database calls, sent to a free backend. Build a dashboard of
-booking speed and errors. Confirm Netlify support at this step.
+booking speed and errors. Cloudflare Workers can export traces to OTLP
+backends; confirm how that works with OpenNext at this step.
 
 **Step 49: Concurrency test.** Two simultaneous bookings for the same slot:
 exactly one succeeds, and the other gets a clear "that time was just taken" message.
@@ -805,6 +846,9 @@ services and the booking form:
 | Double-booking | Database exclusion constraint (Step 40), concurrency test (Step 49), no parallel Square period (Step 51) |
 | Booking spam | Honeypot, Turnstile, rate limiting (Step 42) |
 | Secrets leak through the public repo | Layered defense in §6.6: `.gitignore`, gitleaks hook + CI, GitHub push protection, the `NEXT_PUBLIC_` rule, Claude's check before every commit. If a key leaks, rotate it immediately. |
-| Staging can be opened by anyone with the link | `noindex`, admin login, fake data only |
-| Free plan terms change (Netlify, Supabase, PostHog, Resend) | Re-check terms at the step that adopts each service |
+| Someone outside the team opens staging or a preview | Cloudflare Access login (Drew and Adrian only), `noindex`, admin login, fake data only |
+| Free plan terms change (Cloudflare, Supabase, PostHog, Resend) | Re-check terms at the step that adopts each service |
+| Server pages exceed the Workers free CPU limit (10 ms per request) | Phases 1–2 are mostly static. Move to Workers Paid ($5/month) at Step 29, before admin and booking exist. |
+| OpenNext doesn't fully support Windows | Builds run on Cloudflare's Linux builders and in CI. Local production builds can fall back to WSL Ubuntu (§6.3). |
+| A host injects branding or scripts into pages (happened with Netlify) | Step 5 checks that served files are byte-identical to the repo before any DNS change. |
 | Customer data | Store the minimum (name, phone, email); privacy page (Step 47) |
