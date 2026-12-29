@@ -1,0 +1,14 @@
+# Files that must NOT be uploaded or served by Cloudflare (gitignore syntax).
+.git
+.github
+.gitignore
+.assetsignore
+.wrangler
+wrangler.jsonc
+README.md
+CNAME
+node_modules
+docs
+scripts
+tests
+worker

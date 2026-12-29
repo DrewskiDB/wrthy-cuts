@@ -1,0 +1,17 @@
+// Cloudflare Workers config: serves this static site exactly as-is.
+// Docs: https://developers.cloudflare.com/workers/static-assets/
+{
+  "name": "wrthy-cuts",
+  "compatibility_date": "2026-12-28",
+  // Tiny script that maps "/" to index.html (see worker/index.js).
+  "main": "worker/index.js",
+  "assets": {
+    "directory": ".",
+    "binding": "ASSETS",
+    // Serve /barbers.html as /barbers.html. Every other mode redirects
+    // .html URLs (e.g. /barbers.html -> /barbers), which would change the site.
+    "html_handling": "none",
+    // Missing paths return a plain 404, same as GitHub Pages.
+    "not_found_handling": "none"
+  }
+}
